@@ -1,0 +1,1604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FluidOS 26.04 LTS — Fluid Aubergine</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --accent: #E95420;
+      --accent-soft: rgba(233, 84, 32, 0.22);
+      --accent-glow: rgba(233, 84, 32, 0.45);
+      --topbar-bg: #131313;
+      --dock-bg: rgba(20, 14, 24, 0.72);
+      --win-bg: rgba(34, 34, 38, 0.94);
+      --win-header: #2d2d32;
+      --win-sidebar: #26262a;
+      --win-border: rgba(255, 255, 255, 0.11);
+      --text-main: #f6f6f7;
+      --text-muted: rgba(246, 246, 247, 0.65);
+      --ctrl-bg: rgba(255, 255, 255, 0.09);
+      --ctrl-hover: rgba(255, 255, 255, 0.18);
+      --shadow-win: 0 22px 55px rgba(0, 0, 0, 0.52), 0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+      --panel-bg: rgba(28, 28, 32, 0.92);
+      --input-bg: rgba(255, 255, 255, 0.07);
+    }
+
+    body.theme-light {
+      --win-bg: rgba(248, 248, 250, 0.96);
+      --win-header: #ebebee;
+      --win-sidebar: #f2f2f5;
+      --win-border: rgba(0, 0, 0, 0.12);
+      --text-main: #1d1d20;
+      --text-muted: rgba(29, 29, 32, 0.62);
+      --ctrl-bg: rgba(0, 0, 0, 0.07);
+      --ctrl-hover: rgba(0, 0, 0, 0.14);
+      --shadow-win: 0 20px 50px rgba(0, 0, 0, 0.22), 0 0 0 1px rgba(255, 255, 255, 0.7) inset;
+      --panel-bg: rgba(244, 244, 247, 0.94);
+      --input-bg: rgba(0, 0, 0, 0.06);
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+    }
+
+    input, textarea, .selectable {
+      user-select: text;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Ubuntu', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text-main);
+      background: #1a0b16;
+    }
+
+    /* Animated Ubuntu-inspired Fluid Wallpapers */
+    #wallpaper {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      overflow: hidden;
+      transition: background 0.7s ease;
+    }
+
+    .mesh-blob {
+      position: absolute;
+      border-radius: 50%;
+      filter: blur(78px);
+      opacity: 0.78;
+      will-change: transform;
+      animation: drift 24s ease-in-out infinite alternate;
+      transition: background 0.7s ease, opacity 0.7s ease;
+    }
+
+    .blob-1 { width: 58vw; height: 58vw; top: -18%; left: -12%; animation-duration: 22s; }
+    .blob-2 { width: 52vw; height: 52vw; bottom: -20%; right: -10%; animation-duration: 26s; animation-delay: -6s; }
+    .blob-3 { width: 42vw; height: 42vw; top: 22%; left: 32%; animation-duration: 19s; animation-delay: -11s; }
+    .blob-4 { width: 34vw; height: 34vw; bottom: 12%; left: 14%; animation-duration: 28s; animation-delay: -4s; }
+
+    /* Crisp geometric fluid fold overlay */
+    .geo-fold {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      opacity: 0.22;
+      background:
+        linear-gradient(128deg, transparent 42%, rgba(255,255,255,0.12) 42.3%, transparent 56%),
+        linear-gradient(-32deg, transparent 48%, rgba(233,84,32,0.18) 48.2%, transparent 62%);
+    }
+
+    @keyframes drift {
+      0% { transform: translate(0, 0) scale(1); }
+      50% { transform: translate(5vw, 4vh) scale(1.07); }
+      100% { transform: translate(-3vw, 6vh) scale(0.96); }
+    }
+
+    .wp-aubergine { background: linear-gradient(135deg, #2c001e 0%, #5e2750 48%, #77216f 76%, #E95420 135%); }
+    .wp-aubergine .blob-1 { background: #77216f; }
+    .wp-aubergine .blob-2 { background: #E95420; opacity: 0.72; }
+    .wp-aubergine .blob-3 { background: #5e2750; }
+    .wp-aubergine .blob-4 { background: #dd4814; opacity: 0.45; }
+
+    .wp-solar { background: linear-gradient(135deg, #1b0a14 0%, #4d192e 50%, #c83e1f 100%); }
+    .wp-solar .blob-1 { background: #f97316; opacity: 0.65; }
+    .wp-solar .blob-2 { background: #e11d48; opacity: 0.6; }
+    .wp-solar .blob-3 { background: #f59e0b; opacity: 0.45; }
+    .wp-solar .blob-4 { background: #7c2d12; opacity: 0.55; }
+
+    .wp-yaru { background: linear-gradient(135deg, #111116 0%, #24192a 55%, #181822 100%); }
+    .wp-yaru .blob-1 { background: #4c1d95; opacity: 0.48; }
+    .wp-yaru .blob-2 { background: #9a3412; opacity: 0.38; }
+    .wp-yaru .blob-3 { background: #1e293b; opacity: 0.7; }
+    .wp-yaru .blob-4 { background: #581c87; opacity: 0.32; }
+
+    .wp-mint { background: linear-gradient(135deg, #062126 0%, #0f3d3e 52%, #134e4a 100%); }
+    .wp-mint .blob-1 { background: #14b8a6; opacity: 0.55; }
+    .wp-mint .blob-2 { background: #0284c7; opacity: 0.5; }
+    .wp-mint .blob-3 { background: #065f46; opacity: 0.6; }
+    .wp-mint .blob-4 { background: #2dd4bf; opacity: 0.32; }
+
+    /* Top GNOME Bar */
+    #top-bar {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 30px;
+      background: var(--topbar-bg);
+      z-index: 1000;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 8px;
+      font-size: 13px;
+      font-weight: 500;
+      color: #f2f2f2;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .topbar-pill {
+      height: 22px;
+      padding: 0 10px;
+      border-radius: 999px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.15s ease;
+      cursor: pointer;
+    }
+    .topbar-pill:hover, .topbar-pill.active {
+      background: rgba(255, 255, 255, 0.15);
+    }
+
+    /* Classic Ubuntu Left Vertical Dock */
+    #ubuntu-dock {
+      position: fixed;
+      top: 30px;
+      left: 0;
+      bottom: 0;
+      width: 60px;
+      background: var(--dock-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-right: 1px solid rgba(255, 255, 255, 0.08);
+      z-index: 900;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 0 12px;
+    }
+
+    .dock-btn {
+      position: relative;
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.16s ease, transform 0.14s ease;
+      cursor: pointer;
+    }
+    .dock-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+    }
+    .dock-btn:active {
+      transform: scale(0.92);
+    }
+    .dock-btn.running::before {
+      content: '';
+      position: absolute;
+      left: -6px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 5px;
+      height: 5px;
+      border-radius: 999px;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent-glow);
+    }
+    .dock-btn.focused {
+      background: rgba(255, 255, 255, 0.18);
+    }
+    .dock-btn.focused::before {
+      height: 16px;
+      border-radius: 3px;
+    }
+
+    .dock-tooltip {
+      position: absolute;
+      left: 56px;
+      top: 50%;
+      transform: translateY(-50%) translateX(-4px);
+      background: #1a1a1e;
+      color: #fff;
+      font-size: 12px;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.15s ease, transform 0.15s ease;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+      z-index: 950;
+    }
+    .dock-btn:hover .dock-tooltip {
+      opacity: 1;
+      transform: translateY(-50%) translateX(0);
+    }
+
+    /* Libadwaita / GNOME Windows */
+    .os-window {
+      position: absolute;
+      background: var(--win-bg);
+      color: var(--text-main);
+      border: 1px solid var(--win-border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-win);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-width: 290px;
+      min-height: 220px;
+      transition: opacity 0.18s ease, transform 0.18s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.18s ease;
+    }
+    .os-window.minimized {
+      opacity: 0;
+      transform: scale(0.75) translateX(-140px);
+      pointer-events: none;
+    }
+    .os-window.maximized {
+      top: 30px !important;
+      left: 60px !important;
+      width: calc(100vw - 60px) !important;
+      height: calc(100vh - 30px) !important;
+      border-radius: 0 !important;
+      border-left: none;
+      border-bottom: none;
+    }
+    .os-window.snapped-left {
+      top: 30px !important;
+      left: 60px !important;
+      width: calc((100vw - 60px) / 2) !important;
+      height: calc(100vh - 30px) !important;
+      border-radius: 0 !important;
+    }
+    .os-window.snapped-right {
+      top: 30px !important;
+      left: calc(60px + (100vw - 60px) / 2) !important;
+      width: calc((100vw - 60px) / 2) !important;
+      height: calc(100vh - 30px) !important;
+      border-radius: 0 !important;
+    }
+
+    .win-header {
+      height: 40px;
+      background: var(--win-header);
+      border-bottom: 1px solid var(--win-border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 10px 0 12px;
+      flex-shrink: 0;
+      cursor: grab;
+    }
+    .win-header:active {
+      cursor: grabbing;
+    }
+
+    .gnome-ctrl {
+      width: 24px;
+      height: 24px;
+      border-radius: 999px;
+      background: var(--ctrl-bg);
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background 0.14s ease, transform 0.12s ease;
+    }
+    .gnome-ctrl:hover {
+      background: var(--ctrl-hover);
+    }
+    .gnome-ctrl.close-btn:hover {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .resize-handle {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      width: 14px;
+      height: 14px;
+      cursor: nwse-resize;
+      z-index: 15;
+    }
+
+    /* Popovers & Overlays */
+    .gnome-popover {
+      position: fixed;
+      top: 36px;
+      background: var(--panel-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--win-border);
+      border-radius: 16px;
+      box-shadow: 0 18px 48px rgba(0, 0, 0, 0.45);
+      color: var(--text-main);
+      z-index: 1100;
+      transition: opacity 0.16s ease, transform 0.16s ease;
+    }
+    .gnome-popover.hidden-pop {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+      pointer-events: none;
+    }
+
+    .overlay-screen {
+      position: fixed;
+      top: 30px;
+      left: 60px;
+      right: 0;
+      bottom: 0;
+      background: rgba(18, 12, 22, 0.72);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      z-index: 1050;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+    .overlay-screen.hidden-ov {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.55); }
+
+    .mono { font-family: 'JetBrains Mono', 'Ubuntu Mono', monospace; }
+
+    /* Mobile Adaptability */
+    @media (max-width: 640px) {
+      #ubuntu-dock { width: 52px; }
+      .dock-btn { width: 38px; height: 38px; }
+      .os-window.maximized,
+      .os-window.snapped-left,
+      .os-window.snapped-right {
+        left: 52px !important;
+        width: calc(100vw - 52px) !important;
+      }
+      .overlay-screen { left: 52px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Fluid Wallpaper -->
+  <div id="wallpaper" class="wp-aubergine">
+    <div class="mesh-blob blob-1"></div>
+    <div class="mesh-blob blob-2"></div>
+    <div class="mesh-blob blob-3"></div>
+    <div class="mesh-blob blob-4"></div>
+  </div>
+  <div class="geo-fold"></div>
+
+  <!-- Brightness Overlay (controlled by Quick Settings) -->
+  <div id="brightness-mask" class="fixed inset-0 bg-black pointer-events-none z-[1200] transition-opacity duration-200" style="opacity: 0"></div>
+
+  <!-- Minimal Dark GNOME Top Bar -->
+  <header id="top-bar">
+    <!-- Left: Activities Pill -->
+    <button id="activities-btn" class="topbar-pill" title="Workspace Overview">
+      <span class="flex items-center gap-1.5">
+        <span class="w-3.5 h-1.5 rounded-full bg-white/90 inline-block"></span>
+        <span class="w-1.5 h-1.5 rounded-full bg-white/50 inline-block"></span>
+        <span class="hidden sm:inline ml-1 text-[12px] font-medium">Activities</span>
+      </span>
+    </button>
+
+    <!-- Center: Date & Time (opens Calendar & Notifications) -->
+    <button id="clock-btn" class="topbar-pill tabular-nums text-[12px] font-medium">
+      <span id="top-datetime">Loading...</span>
+    </button>
+
+    <!-- Right: System Status Icons (opens Quick Settings) -->
+    <button id="status-btn" class="topbar-pill gap-2.5" title="Quick Settings">
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/>
+      </svg>
+      <svg class="w-3.5 h-3.5 hidden sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+      </svg>
+      <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <rect x="2" y="7" width="16" height="10" rx="2"/><line x1="22" y1="11" x2="22" y2="13"/>
+        <rect x="4" y="9" width="11" height="6" rx="1" fill="currentColor" stroke="none"/>
+      </svg>
+      <svg class="w-3 h-3 opacity-80 hidden sm:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/>
+      </svg>
+    </button>
+  </header>
+
+  <!-- Classic Ubuntu Left Vertical Dock -->
+  <aside id="ubuntu-dock">
+    <div id="dock-apps" class="flex flex-col items-center gap-2"></div>
+    <button id="show-apps-btn" class="dock-btn" title="Show Applications">
+      <svg class="w-6 h-6 text-white/90" viewBox="0 0 24 24" fill="currentColor">
+        <circle cx="5" cy="5" r="2"/><circle cx="12" cy="5" r="2"/><circle cx="19" cy="5" r="2"/>
+        <circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/>
+        <circle cx="5" cy="19" r="2"/><circle cx="12" cy="19" r="2"/><circle cx="19" cy="19" r="2"/>
+      </svg>
+      <span class="dock-tooltip">Show Applications</span>
+    </button>
+  </aside>
+
+  <!-- Window Layer -->
+  <main id="desktop" class="fixed top-[30px] left-[60px] right-0 bottom-0 z-10 pointer-events-none"></main>
+
+  <!-- Calendar & Notifications Popover -->
+  <div id="calendar-popover" class="gnome-popover hidden-pop left-1/2 -translate-x-1/2 w-[92vw] max-w-[540px] p-4 flex flex-col sm:flex-row gap-4">
+    <!-- Notifications Column -->
+    <div class="flex-1 flex flex-col justify-between border-b sm:border-b-0 sm:border-r border-white/10 pb-3 sm:pb-0 sm:pr-4">
+      <div class="space-y-2.5">
+        <div class="text-xs font-semibold uppercase tracking-wider opacity-60">Notifications</div>
+        <div class="p-3 rounded-xl text-xs space-y-1" style="background: var(--input-bg)">
+          <div class="font-semibold flex items-center justify-between">
+            <span>FluidOS 26.04 LTS</span>
+            <span class="opacity-50 font-normal">Just now</span>
+          </div>
+          <p class="opacity-75 leading-relaxed">Welcome to Fluid Aubergine. Drag windows to edges to snap or open Terminal for bash commands.</p>
+        </div>
+        <div class="p-3 rounded-xl text-xs space-y-1" style="background: var(--input-bg)">
+          <div class="font-semibold flex items-center justify-between">
+            <span>Software Updater</span>
+            <span class="opacity-50 font-normal">4m ago</span>
+          </div>
+          <p class="opacity-75">System packages are up to date.</p>
+        </div>
+      </div>
+      <div class="pt-3 flex items-center justify-between text-xs opacity-70">
+        <span>Do Not Disturb</span>
+        <button id="dnd-toggle" class="w-9 h-5 rounded-full bg-white/15 relative transition">
+          <span class="w-3.5 h-3.5 rounded-full bg-white absolute top-0.5 left-1 transition-all"></span>
+        </button>
+      </div>
+    </div>
+    <!-- Calendar Column -->
+    <div class="w-full sm:w-56 shrink-0">
+      <div id="cal-header" class="text-sm font-semibold mb-2 text-center"></div>
+      <div class="grid grid-cols-7 text-[10px] opacity-55 text-center mb-1 font-medium">
+        <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+      </div>
+      <div id="cal-grid" class="grid grid-cols-7 gap-1 text-center text-xs tabular-nums"></div>
+    </div>
+  </div>
+
+  <!-- GNOME Quick Settings Popover -->
+  <div id="quick-popover" class="gnome-popover hidden-pop right-2 w-[300px] p-4 space-y-4">
+    <div class="grid grid-cols-2 gap-2.5">
+      <button id="qs-wifi" class="p-2.5 rounded-xl flex items-center gap-2.5 text-left text-xs font-medium transition" style="background: var(--accent); color: #fff">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M1.42 9a16 16 0 0 1 21.16 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>
+        <div class="truncate"><div>Wi-Fi</div><div class="text-[10px] opacity-80">FluidNet-5G</div></div>
+      </button>
+      <button id="qs-theme" class="p-2.5 rounded-xl flex items-center gap-2.5 text-left text-xs font-medium transition" style="background: var(--input-bg)">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <div class="truncate"><div>Style</div><div id="qs-theme-label" class="text-[10px] opacity-65">Dark Mode</div></div>
+      </button>
+    </div>
+
+    <div class="space-y-3">
+      <label class="flex items-center gap-3 text-xs">
+        <svg class="w-4 h-4 opacity-75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+        <input id="qs-volume" type="range" min="0" max="100" value="78" class="flex-1 accent-orange-500 h-1.5 rounded-lg cursor-pointer" />
+      </label>
+      <label class="flex items-center gap-3 text-xs">
+        <svg class="w-4 h-4 opacity-75 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+        <input id="qs-brightness" type="range" min="45" max="100" value="100" class="flex-1 accent-orange-500 h-1.5 rounded-lg cursor-pointer" />
+      </label>
+    </div>
+
+    <div class="pt-2 border-t border-white/10">
+      <div class="text-[11px] font-medium opacity-65 mb-2">Accent Color</div>
+      <div id="qs-accents" class="flex items-center justify-between gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Activities / Workspace Overview Overlay -->
+  <div id="activities-overlay" class="overlay-screen hidden-ov p-6 flex flex-col items-center gap-6 overflow-auto">
+    <div class="flex items-center gap-3">
+      <div class="w-28 h-16 rounded-lg border-2 flex items-center justify-center text-[10px] font-medium bg-black/30" style="border-color: var(--accent)">Workspace 1</div>
+      <div class="w-24 h-14 rounded-lg border border-white/15 flex items-center justify-center text-[10px] opacity-60 bg-black/20">Workspace 2</div>
+    </div>
+    <div class="text-xs uppercase tracking-widest text-white/60 font-medium">Open Windows</div>
+    <div id="overview-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 w-full max-w-4xl"></div>
+  </div>
+
+  <!-- Show Applications 9-Dot Launcher Overlay -->
+  <div id="apps-overlay" class="overlay-screen hidden-ov p-8 flex flex-col items-center gap-8 overflow-auto">
+    <div class="w-full max-w-md relative">
+      <input id="app-search" type="text" placeholder="Type to search applications..." class="w-full px-5 py-2.5 rounded-full bg-white/10 border border-white/20 text-white placeholder-white/50 text-sm outline-none focus:border-white/40" />
+    </div>
+    <div id="launcher-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-6 max-w-4xl w-full"></div>
+  </div>
+
+  <!-- Snap Preview Outline -->
+  <div id="snap-preview" class="fixed pointer-events-none z-[850] rounded-xl border-2 hidden transition-all duration-100" style="border-color: var(--accent); background: var(--accent-soft)"></div>
+
+  <!-- Toast Banner -->
+  <div id="toast" class="fixed bottom-5 right-5 z-[1150] px-4 py-2 rounded-full text-xs font-medium shadow-xl border border-white/15 bg-[#1c1c20]/95 text-white transition-all duration-200 opacity-0 translate-y-2 pointer-events-none"></div>
+
+  <script>
+    (() => {
+      // --- App Definitions (Ubuntu / GNOME SVG Icons) ---
+      const APPS = {
+        files: {
+          id: 'files',
+          title: 'Files',
+          subtitle: 'Nautilus File Manager',
+          defaultSize: { w: 690, h: 440 },
+          icon: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none"><rect x="3" y="4" width="18" height="16" rx="3" fill="#E95420"/><path d="M3 9h18" stroke="#fff" stroke-opacity="0.3" stroke-width="1.5"/><rect x="8" y="13" width="8" height="2" rx="1" fill="#fff"/></svg>`
+        },
+        terminal: {
+          id: 'terminal',
+          title: 'Terminal',
+          subtitle: 'Ubuntu Bash Shell',
+          defaultSize: { w: 650, h: 410 },
+          icon: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none"><rect x="2.5" y="4" width="19" height="16" rx="3" fill="#300A24" stroke="#ffffff" stroke-opacity="0.25"/><path d="M7 9l3.5 3L7 15" stroke="#4ade80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><line x1="12.5" y1="15" x2="17" y2="15" stroke="#f8fafc" stroke-width="2" stroke-linecap="round"/></svg>`
+        },
+        editor: {
+          id: 'editor',
+          title: 'Text Editor',
+          subtitle: 'Notes & Documents',
+          defaultSize: { w: 620, h: 430 },
+          icon: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="3" fill="#3584e4"/><line x1="8" y1="8" x2="16" y2="8" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><line x1="8" y1="12" x2="16" y2="12" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/><line x1="8" y1="16" x2="13" y2="16" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`
+        },
+        canvas: {
+          id: 'canvas',
+          title: 'Fluid Canvas',
+          subtitle: 'Interactive Ribbon Studio',
+          defaultSize: { w: 660, h: 450 },
+          icon: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="5" fill="#77216f"/><path d="M12 6c2.5 3.2 5 5.5 5 8a5 5 0 0 1-10 0c0-2.5 2.5-4.8 5-8z" fill="#ff7800"/></svg>`
+        },
+        calculator: {
+          id: 'calculator',
+          title: 'Calculator',
+          subtitle: 'GNOME Calculator',
+          defaultSize: { w: 320, h: 430 },
+          icon: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none"><rect x="4" y="2.5" width="16" height="19" rx="3" fill="#3d3846"/><rect x="7" y="5.5" width="10" height="4" rx="1" fill="#99c1f1"/><circle cx="8.5" cy="13" r="1.2" fill="#fff"/><circle cx="12" cy="13" r="1.2" fill="#fff"/><circle cx="15.5" cy="13" r="1.2" fill="#E95420"/><circle cx="8.5" cy="17" r="1.2" fill="#fff"/><circle cx="12" cy="17" r="1.2" fill="#fff"/><circle cx="15.5" cy="17" r="1.2" fill="#E95420"/></svg>`
+        },
+        settings: {
+          id: 'settings',
+          title: 'Settings',
+          subtitle: 'System Preferences',
+          defaultSize: { w: 660, h: 450 },
+          icon: `<svg class="w-7 h-7" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="5" fill="#5e5c64"/><circle cx="12" cy="12" r="3.2" stroke="#fff" stroke-width="2"/><path d="M12 5.5v2M12 16.5v2M5.5 12h2M16.5 12h2M7.4 7.4l1.4 1.4M15.2 15.2l1.4 1.4M16.6 7.4l-1.4 1.4M8.8 15.2l-1.4 1.4" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>`
+        }
+      };
+
+      const WALLPAPERS = [
+        { id: 'aubergine', name: 'Fluid Aubergine', css: 'linear-gradient(135deg, #2c001e, #77216f, #E95420)' },
+        { id: 'solar', name: 'Solar Flare', css: 'linear-gradient(135deg, #4d192e, #e11d48, #f97316)' },
+        { id: 'yaru', name: 'Midnight Yaru', css: 'linear-gradient(135deg, #111116, #4c1d95, #9a3412)' },
+        { id: 'mint', name: 'Arctic Mint', css: 'linear-gradient(135deg, #062126, #0f766e, #0284c7)' }
+      ];
+
+      const ACCENTS = [
+        { name: 'Ubuntu Orange', hex: '#E95420' },
+        { name: 'Bark', hex: '#787859' },
+        { name: 'Sage', hex: '#657B69' },
+        { name: 'Prussian', hex: '#308280' },
+        { name: 'Blue', hex: '#0073E5' },
+        { name: 'Purple', hex: '#7764D8' }
+      ];
+
+      // --- Mock Filesystem (shared between Terminal & Files) ---
+      const FS = {
+        Home: [
+          { name: 'Documents', type: 'folder', target: 'Documents' },
+          { name: 'Downloads', type: 'folder', target: 'Downloads' },
+          { name: 'Pictures', type: 'folder', target: 'Pictures' },
+          { name: 'Music', type: 'folder', target: 'Music' },
+          { name: 'README.txt', type: 'file', content: 'FluidOS 26.04 LTS — Fluid Aubergine\nBuilt with HTML5, Tailwind CSS, and pure ES6.' }
+        ],
+        Documents: [
+          { name: 'release-notes.md', type: 'file', content: 'FluidOS 26.04 LTS introduces animated aubergine mesh wallpapers, GNOME Libadwaita window controls, and Fluid Canvas.' },
+          { name: 'todo.txt', type: 'file', content: '- Try neofetch in Terminal\n- Drag a window to the left or right edge to snap\n- Paint glowing ribbons in Fluid Canvas' }
+        ],
+        Downloads: [
+          { name: 'fluid-kernel-6.12.deb', type: 'file', content: 'Binary package placeholder' },
+          { name: 'aubergine-pack.tar.gz', type: 'file', content: 'Theme archive placeholder' }
+        ],
+        Pictures: [
+          { name: 'fluid-aubergine.png', type: 'file', content: 'Image asset' },
+          { name: 'solar-flare.png', type: 'file', content: 'Image asset' }
+        ],
+        Music: [
+          { name: 'ubuntu-ambient.ogg', type: 'file', content: 'Audio file' },
+          { name: 'synth-horizon.flac', type: 'file', content: 'Audio file' }
+        ],
+        Trash: [
+          { name: 'macos-dock-copy.old', type: 'file', content: 'Safely discarded' }
+        ]
+      };
+
+      // --- Global State ---
+      const state = {
+        zIndex: 200,
+        windows: {},
+        activeApp: null,
+        wallpaper: localStorage.getItem('fluid_wp') || 'aubergine',
+        theme: localStorage.getItem('fluid_theme') || 'dark',
+        accent: localStorage.getItem('fluid_accent') || '#E95420',
+        wifiOn: true
+      };
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        el.textContent = msg;
+        el.classList.remove('opacity-0', 'translate-y-2');
+        el.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(showToast._t);
+        showToast._t = setTimeout(() => {
+          el.classList.add('opacity-0', 'translate-y-2');
+          el.classList.remove('opacity-100', 'translate-y-0');
+        }, 2100);
+      }
+
+      function applyTheme() {
+        document.getElementById('wallpaper').className = `wp-${state.wallpaper}`;
+        document.body.classList.toggle('theme-light', state.theme === 'light');
+        document.documentElement.style.setProperty('--accent', state.accent);
+        document.documentElement.style.setProperty('--accent-soft', state.accent + '33');
+        document.documentElement.style.setProperty('--accent-glow', state.accent + '77');
+        const label = document.getElementById('qs-theme-label');
+        if (label) label.textContent = state.theme === 'dark' ? 'Dark Mode' : 'Light Mode';
+        localStorage.setItem('fluid_wp', state.wallpaper);
+        localStorage.setItem('fluid_theme', state.theme);
+        localStorage.setItem('fluid_accent', state.accent);
+        renderQuickAccents();
+      }
+
+      // --- Top Bar Clock & Calendar ---
+      function updateClock() {
+        const now = new Date();
+        const datePart = now.toLocaleDateString([], { month: 'short', day: 'numeric' });
+        const timePart = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        document.getElementById('top-datetime').textContent = `${datePart}  ${timePart}`;
+      }
+      updateClock();
+      setInterval(updateClock, 1000);
+
+      function renderCalendar() {
+        const now = new Date();
+        const year = now.getFullYear();
+        const month = now.getMonth();
+        document.getElementById('cal-header').textContent = now.toLocaleDateString([], { month: 'long', year: 'numeric' });
+        const firstDay = new Date(year, month, 1).getDay();
+        const daysInMonth = new Date(year, month + 1, 0).getDate();
+        const grid = document.getElementById('cal-grid');
+        grid.innerHTML = '';
+        for (let i = 0; i < firstDay; i++) grid.appendChild(document.createElement('span'));
+        for (let d = 1; d <= daysInMonth; d++) {
+          const cell = document.createElement('div');
+          const isToday = d === now.getDate();
+          cell.className = `h-7 w-7 mx-auto rounded-full flex items-center justify-center ${isToday ? 'text-white font-semibold' : 'opacity-80 hover:bg-white/10'}`;
+          if (isToday) cell.style.background = 'var(--accent)';
+          cell.textContent = d;
+          grid.appendChild(cell);
+        }
+      }
+      renderCalendar();
+
+      // --- Quick Settings Controls ---
+      function renderQuickAccents() {
+        const wrap = document.getElementById('qs-accents');
+        wrap.innerHTML = '';
+        ACCENTS.forEach(acc => {
+          const b = document.createElement('button');
+          b.className = `w-6 h-6 rounded-full transition hover:scale-110 ${state.accent === acc.hex ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent' : ''}`;
+          b.style.background = acc.hex;
+          b.title = acc.name;
+          b.addEventListener('click', () => {
+            state.accent = acc.hex;
+            applyTheme();
+            showToast(`Accent set to ${acc.name}`);
+          });
+          wrap.appendChild(b);
+        });
+      }
+
+      document.getElementById('qs-theme').addEventListener('click', () => {
+        state.theme = state.theme === 'dark' ? 'light' : 'dark';
+        applyTheme();
+      });
+
+      document.getElementById('qs-wifi').addEventListener('click', (e) => {
+        state.wifiOn = !state.wifiOn;
+        e.currentTarget.style.background = state.wifiOn ? 'var(--accent)' : 'var(--input-bg)';
+        e.currentTarget.style.color = state.wifiOn ? '#fff' : 'var(--text-main)';
+        showToast(state.wifiOn ? 'Wi-Fi connected' : 'Wi-Fi disabled');
+      });
+
+      document.getElementById('qs-brightness').addEventListener('input', (e) => {
+        const val = Number(e.target.value);
+        const opacity = Math.max(0, (100 - val) / 100);
+        document.getElementById('brightness-mask').style.opacity = opacity.toFixed(2);
+      });
+
+      document.getElementById('dnd-toggle').addEventListener('click', (e) => {
+        const dot = e.currentTarget.querySelector('span');
+        const on = e.currentTarget.dataset.on === '1';
+        e.currentTarget.dataset.on = on ? '0' : '1';
+        e.currentTarget.style.background = on ? 'rgba(255,255,255,0.15)' : 'var(--accent)';
+        dot.style.left = on ? '4px' : '18px';
+      });
+
+      // --- Popover & Overlay Toggles ---
+      const calPop = document.getElementById('calendar-popover');
+      const quickPop = document.getElementById('quick-popover');
+      const actOv = document.getElementById('activities-overlay');
+      const appsOv = document.getElementById('apps-overlay');
+
+      function closeAllOverlays() {
+        calPop.classList.add('hidden-pop');
+        quickPop.classList.add('hidden-pop');
+        actOv.classList.add('hidden-ov');
+        appsOv.classList.add('hidden-ov');
+        document.getElementById('activities-btn').classList.remove('active');
+        document.getElementById('clock-btn').classList.remove('active');
+        document.getElementById('status-btn').classList.remove('active');
+      }
+
+      document.getElementById('clock-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = calPop.classList.contains('hidden-pop');
+        closeAllOverlays();
+        if (open) {
+          calPop.classList.remove('hidden-pop');
+          e.currentTarget.classList.add('active');
+        }
+      });
+
+      document.getElementById('status-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = quickPop.classList.contains('hidden-pop');
+        closeAllOverlays();
+        if (open) {
+          quickPop.classList.remove('hidden-pop');
+          e.currentTarget.classList.add('active');
+        }
+      });
+
+      document.getElementById('activities-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = actOv.classList.contains('hidden-ov');
+        closeAllOverlays();
+        if (open) {
+          renderOverview();
+          actOv.classList.remove('hidden-ov');
+          e.currentTarget.classList.add('active');
+        }
+      });
+
+      document.getElementById('show-apps-btn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = appsOv.classList.contains('hidden-ov');
+        closeAllOverlays();
+        if (open) {
+          renderLauncher('');
+          appsOv.classList.remove('hidden-ov');
+          document.getElementById('app-search').focus();
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.gnome-popover') && !e.target.closest('#top-bar') && !e.target.closest('#show-apps-btn') && !e.target.closest('#apps-overlay input')) {
+          closeAllOverlays();
+        }
+      });
+
+      // --- Render Dock & Launcher ---
+      function renderDock() {
+        const dock = document.getElementById('dock-apps');
+        dock.innerHTML = '';
+        Object.values(APPS).forEach(app => {
+          const btn = document.createElement('button');
+          btn.className = 'dock-btn';
+          btn.dataset.app = app.id;
+          btn.innerHTML = `${app.icon}<span class="dock-tooltip">${app.title}</span>`;
+          btn.addEventListener('click', () => {
+            closeAllOverlays();
+            const win = state.windows[app.id];
+            if (win) {
+              if (win.minimized) restoreWindow(app.id);
+              else if (state.activeApp === app.id) minimizeWindow(app.id);
+              else focusWindow(app.id);
+            } else {
+              openApp(app.id);
+            }
+          });
+          dock.appendChild(btn);
+        });
+      }
+
+      function updateDockDots() {
+        document.querySelectorAll('#dock-apps .dock-btn').forEach(btn => {
+          const id = btn.dataset.app;
+          btn.classList.toggle('running', Boolean(state.windows[id]));
+          btn.classList.toggle('focused', state.activeApp === id && !state.windows[id]?.minimized);
+        });
+      }
+
+      function renderLauncher(filter) {
+        const grid = document.getElementById('launcher-grid');
+        grid.innerHTML = '';
+        const q = filter.trim().toLowerCase();
+        Object.values(APPS).filter(a => a.title.toLowerCase().includes(q) || a.subtitle.toLowerCase().includes(q)).forEach(app => {
+          const card = document.createElement('button');
+          card.className = 'flex flex-col items-center gap-2.5 p-4 rounded-2xl hover:bg-white/10 transition text-white';
+          card.innerHTML = `<div class="w-14 h-14 flex items-center justify-center scale-125">${app.icon}</div><span class="text-xs font-medium">${app.title}</span>`;
+          card.addEventListener('click', () => {
+            closeAllOverlays();
+            openApp(app.id);
+          });
+          grid.appendChild(card);
+        });
+      }
+      document.getElementById('app-search').addEventListener('input', (e) => renderLauncher(e.target.value));
+
+      function renderOverview() {
+        const grid = document.getElementById('overview-grid');
+        grid.innerHTML = '';
+        const openIds = Object.keys(state.windows);
+        if (!openIds.length) {
+          grid.innerHTML = `<div class="col-span-full text-center text-sm text-white/60 py-10">No open windows. Launch an app from the dock.</div>`;
+          return;
+        }
+        openIds.forEach(id => {
+          const app = APPS[id];
+          const card = document.createElement('button');
+          card.className = 'p-5 rounded-2xl bg-black/35 border border-white/15 hover:border-white/40 transition flex flex-col items-center gap-3 text-white';
+          card.innerHTML = `<div class="scale-125">${app.icon}</div><div class="text-sm font-medium">${app.title}</div><div class="text-[11px] opacity-60">${state.windows[id].minimized ? 'Minimized' : 'Active'}</div>`;
+          card.addEventListener('click', () => {
+            closeAllOverlays();
+            restoreWindow(id);
+          });
+          grid.appendChild(card);
+        });
+      }
+
+      // --- Window Manager (GNOME Controls + Snap to Edge) ---
+      function focusWindow(appId) {
+        const win = state.windows[appId];
+        if (!win) return;
+        state.zIndex += 1;
+        win.el.style.zIndex = state.zIndex;
+        state.activeApp = appId;
+        updateDockDots();
+      }
+
+      function minimizeWindow(appId) {
+        const win = state.windows[appId];
+        if (!win) return;
+        win.minimized = true;
+        win.el.classList.add('minimized');
+        if (state.activeApp === appId) state.activeApp = null;
+        updateDockDots();
+      }
+
+      function restoreWindow(appId) {
+        const win = state.windows[appId];
+        if (!win) return;
+        win.minimized = false;
+        win.el.classList.remove('minimized');
+        focusWindow(appId);
+      }
+
+      function closeWindow(appId) {
+        const win = state.windows[appId];
+        if (!win) return;
+        if (win.cleanup) win.cleanup();
+        win.el.style.opacity = '0';
+        win.el.style.transform = 'scale(0.94)';
+        setTimeout(() => {
+          win.el.remove();
+          delete state.windows[appId];
+          if (state.activeApp === appId) state.activeApp = null;
+          updateDockDots();
+        }, 160);
+      }
+
+      function toggleMaximize(appId) {
+        const win = state.windows[appId];
+        if (!win) return;
+        win.el.classList.remove('snapped-left', 'snapped-right');
+        win.maximized = !win.maximized;
+        win.el.classList.toggle('maximized', win.maximized);
+        focusWindow(appId);
+      }
+
+      function makeDraggable(winEl, handleEl, appId) {
+        const snapPreview = document.getElementById('snap-preview');
+        let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0, snapMode = null;
+
+        const onStart = (cx, cy) => {
+          const win = state.windows[appId];
+          if (win.maximized) return;
+          winEl.classList.remove('snapped-left', 'snapped-right');
+          dragging = true;
+          focusWindow(appId);
+          const rect = winEl.getBoundingClientRect();
+          origX = rect.left;
+          origY = rect.top;
+          startX = cx;
+          startY = cy;
+        };
+
+        const onMove = (cx, cy) => {
+          if (!dragging) return;
+          const nx = Math.max(20, Math.min(window.innerWidth - 100, origX + (cx - startX)));
+          const ny = Math.max(30, Math.min(window.innerHeight - 60, origY + (cy - startY)));
+          winEl.style.left = `${nx}px`;
+          winEl.style.top = `${ny}px`;
+
+          // Edge snapping detection
+          snapMode = null;
+          if (cx <= 78) {
+            snapMode = 'left';
+            snapPreview.style.cssText = 'top:34px;left:64px;width:calc((100vw - 68px)/2);height:calc(100vh - 38px);display:block;border-color:var(--accent);background:var(--accent-soft)';
+          } else if (cx >= window.innerWidth - 18) {
+            snapMode = 'right';
+            snapPreview.style.cssText = 'top:34px;left:calc(64px + (100vw - 68px)/2);width:calc((100vw - 68px)/2);height:calc(100vh - 38px);display:block;border-color:var(--accent);background:var(--accent-soft)';
+          } else if (cy <= 38) {
+            snapMode = 'max';
+            snapPreview.style.cssText = 'top:34px;left:64px;width:calc(100vw - 68px);height:calc(100vh - 38px);display:block;border-color:var(--accent);background:var(--accent-soft)';
+          } else {
+            snapPreview.style.display = 'none';
+          }
+        };
+
+        const onEnd = () => {
+          if (!dragging) return;
+          dragging = false;
+          snapPreview.style.display = 'none';
+          if (snapMode === 'left') winEl.classList.add('snapped-left');
+          else if (snapMode === 'right') winEl.classList.add('snapped-right');
+          else if (snapMode === 'max') {
+            state.windows[appId].maximized = true;
+            winEl.classList.add('maximized');
+          }
+          snapMode = null;
+        };
+
+        handleEl.addEventListener('mousedown', (e) => {
+          if (e.target.closest('button')) return;
+          onStart(e.clientX, e.clientY);
+        });
+        window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+        window.addEventListener('mouseup', onEnd);
+
+        handleEl.addEventListener('touchstart', (e) => {
+          if (e.target.closest('button')) return;
+          onStart(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchmove', (e) => {
+          if (dragging) onMove(e.touches[0].clientX, e.touches[0].clientY);
+        }, { passive: true });
+        window.addEventListener('touchend', onEnd);
+      }
+
+      function makeResizable(winEl, handleEl, appId) {
+        let resizing = false, startX = 0, startY = 0, startW = 0, startH = 0;
+        handleEl.addEventListener('mousedown', (e) => {
+          e.stopPropagation();
+          if (state.windows[appId]?.maximized) return;
+          resizing = true;
+          focusWindow(appId);
+          startX = e.clientX;
+          startY = e.clientY;
+          startW = winEl.offsetWidth;
+          startH = winEl.offsetHeight;
+        });
+        window.addEventListener('mousemove', (e) => {
+          if (!resizing) return;
+          winEl.style.width = `${Math.max(290, Math.min(window.innerWidth - 60, startW + (e.clientX - startX)))}px`;
+          winEl.style.height = `${Math.max(220, Math.min(window.innerHeight - 34, startH + (e.clientY - startY)))}px`;
+        });
+        window.addEventListener('mouseup', () => { resizing = false; });
+      }
+
+      function openApp(appId, customOffset) {
+        if (state.windows[appId]) {
+          restoreWindow(appId);
+          return;
+        }
+        const app = APPS[appId];
+        if (!app) return;
+
+        const dockW = window.innerWidth <= 640 ? 52 : 60;
+        const w = Math.min(app.defaultSize.w, window.innerWidth - dockW - 24);
+        const h = Math.min(app.defaultSize.h, window.innerHeight - 60);
+        const left = customOffset?.x ?? Math.max(dockW + 14, dockW + (window.innerWidth - dockW - w) / 2);
+        const top = customOffset?.y ?? Math.max(44, 30 + (window.innerHeight - 30 - h) / 2);
+
+        const winEl = document.createElement('section');
+        winEl.className = 'os-window pointer-events-auto';
+        winEl.style.width = `${w}px`;
+        winEl.style.height = `${h}px`;
+        winEl.style.left = `${left}px`;
+        winEl.style.top = `${top}px`;
+
+        winEl.innerHTML = `
+          <div class="win-header">
+            <div class="w-20"></div>
+            <div class="text-[13px] font-semibold truncate px-2">${app.title}</div>
+            <div class="flex items-center gap-1.5 w-20 justify-end">
+              <button class="gnome-ctrl" data-act="min" title="Minimize">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="5" y1="14" x2="19" y2="14"/></svg>
+              </button>
+              <button class="gnome-ctrl" data-act="max" title="Maximize">
+                <svg class="w-2.5 h-2.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><rect x="4" y="4" width="16" height="16" rx="1"/></svg>
+              </button>
+              <button class="gnome-ctrl close-btn" data-act="close" title="Close">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="6" y1="6" x2="18" y2="18"/><line x1="18" y1="6" x2="6" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+          <div class="win-body flex-1 overflow-auto relative"></div>
+          <div class="resize-handle"></div>
+        `;
+
+        document.body.appendChild(winEl);
+        const header = winEl.querySelector('.win-header');
+        const body = winEl.querySelector('.win-body');
+
+        winEl.addEventListener('mousedown', () => focusWindow(appId));
+        winEl.querySelector('[data-act="close"]').addEventListener('click', () => closeWindow(appId));
+        winEl.querySelector('[data-act="min"]').addEventListener('click', () => minimizeWindow(appId));
+        winEl.querySelector('[data-act="max"]').addEventListener('click', () => toggleMaximize(appId));
+        header.addEventListener('dblclick', (e) => {
+          if (!e.target.closest('button')) toggleMaximize(appId);
+        });
+
+        makeDraggable(winEl, header, appId);
+        makeResizable(winEl, winEl.querySelector('.resize-handle'), appId);
+
+        let cleanup = null;
+        if (appId === 'terminal') cleanup = mountTerminal(body);
+        else if (appId === 'files') cleanup = mountFiles(body);
+        else if (appId === 'editor') cleanup = mountEditor(body);
+        else if (appId === 'canvas') cleanup = mountCanvas(body);
+        else if (appId === 'calculator') cleanup = mountCalculator(body);
+        else if (appId === 'settings') cleanup = mountSettings(body);
+
+        state.windows[appId] = { el: winEl, minimized: false, maximized: false, cleanup };
+        focusWindow(appId);
+      }
+
+      // --- 1. Terminal (Ubuntu Aubergine Bash) ---
+      function mountTerminal(container) {
+        let cwd = 'Home';
+        container.innerHTML = `
+          <div class="h-full bg-[#300A24] text-[#f6f6f7] mono text-[12.5px] p-3.5 flex flex-col">
+            <div id="t-out" class="flex-1 overflow-auto space-y-1.5 selectable whitespace-pre-wrap leading-relaxed"></div>
+            <form id="t-form" class="mt-2 pt-2 border-t border-white/10 flex items-center gap-2">
+              <span id="t-prompt" class="shrink-0"><span class="text-[#8ae234] font-semibold">amarii@fluidos</span>:<span class="text-[#729fcf] font-semibold">~</span>$</span>
+              <input id="t-in" type="text" autocomplete="off" spellcheck="false" class="flex-1 bg-transparent outline-none text-white" autofocus />
+            </form>
+          </div>
+        `;
+        const out = container.querySelector('#t-out');
+        const promptEl = container.querySelector('#t-prompt');
+        const input = container.querySelector('#t-in');
+
+        const print = (txt, cls = 'text-white/90') => {
+          const d = document.createElement('div');
+          d.className = cls;
+          d.textContent = txt;
+          out.appendChild(d);
+          out.scrollTop = out.scrollHeight;
+        };
+
+        const updatePrompt = () => {
+          const pathTxt = cwd === 'Home' ? '~' : `~/${cwd}`;
+          promptEl.innerHTML = `<span class="text-[#8ae234] font-semibold">amarii@fluidos</span>:<span class="text-[#729fcf] font-semibold">${pathTxt}</span>$`;
+        };
+
+        print('FluidOS 26.04 LTS (GNU/Linux 6.12.0-fluid-generic x86_64)', 'text-white/80');
+        print('Type "help" to see available commands or "neofetch" for system info.\n', 'text-orange-300');
+
+        container.querySelector('#t-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const raw = input.value.trim();
+          input.value = '';
+          if (!raw) return;
+
+          const pTxt = cwd === 'Home' ? '~' : `~/${cwd}`;
+          print(`amarii@fluidos:${pTxt}$ ${raw}`, 'text-[#8ae234]');
+          const [cmd, ...args] = raw.split(/\s+/);
+          const argStr = args.join(' ');
+
+          switch (cmd.toLowerCase()) {
+            case 'help':
+              print('Available commands:\n  help, neofetch, ls, cd <dir>, cat <file>, clear, date,\n  whoami, uname -a, apt update, echo <text>, cowsay <text>');
+              break;
+            case 'clear':
+              out.innerHTML = '';
+              break;
+            case 'date':
+              print(new Date().toString());
+              break;
+            case 'whoami':
+              print('amarii');
+              break;
+            case 'uname':
+              print(args[0] === '-a' ? 'Linux fluidos 6.12.0-fluid-generic #26.04-Ubuntu SMP PREEMPT_DYNAMIC x86_64 GNU/Linux' : 'Linux');
+              break;
+            case 'ls':
+              print((FS[cwd] || []).map(i => i.type === 'folder' ? `${i.name}/` : i.name).join('   '), 'text-[#729fcf]');
+              break;
+            case 'cd':
+              if (!args[0] || args[0] === '~' || args[0] === '..') {
+                cwd = 'Home';
+              } else {
+                const match = Object.keys(FS).find(k => k.toLowerCase() === args[0].toLowerCase());
+                if (match) cwd = match;
+                else print(`bash: cd: ${args[0]}: No such directory`, 'text-rose-400');
+              }
+              updatePrompt();
+              break;
+            case 'cat':
+              if (!argStr) { print('Usage: cat <filename>', 'text-amber-300'); break; }
+              const f = (FS[cwd] || []).find(i => i.type === 'file' && i.name.toLowerCase() === argStr.toLowerCase());
+              print(f ? f.content : `cat: ${argStr}: No such file`, f ? 'text-white/85' : 'text-rose-400');
+              break;
+            case 'echo':
+              print(argStr);
+              break;
+            case 'apt':
+              if (args[0] === 'update') {
+                print('Hit:1 http://archive.fluidos.local/ubuntu aubergine InRelease\nReading package lists... Done\nAll packages are up to date.', 'text-emerald-300');
+              } else {
+                print('Usage: apt update');
+              }
+              break;
+            case 'cowsay': {
+              const msg = argStr || 'Moo from FluidOS!';
+              const bar = '-'.repeat(msg.length + 2);
+              print(` ${bar}\n< ${msg} >\n ${bar}\n        \\   ^__^\n         \\  (oo)\\_______\n            (__)\\       )\\/\\\n                ||----w |\n                ||     ||`, 'text-amber-200');
+              break;
+            }
+            case 'neofetch':
+              print(
+`          .-/+oossssoo+/-.               amarii@fluidos
+      \`:+ssssssssssssssssss+:\`           --------------
+    -+ssssssssssssssssssyyssss+-         OS: FluidOS 26.04 LTS x86_64
+  .ossssssssssssssssssdMMMNysssso.       Host: FluidBook Spatial Pro
+ /ssssssssssshdmmNNmmyNMMMMhssssss/      Kernel: 6.12.0-fluid-generic
++ssssssssshmydMMMMMMMNddddyssssssss+     Shell: bash 5.2.21
+/sssssssshNMMMyhhyyyyhmNMMMNhssssssss/   DE: GNOME 47 (Libadwaita)
+.ssssssssdMMMNhsssssssssshNMMMdssssssss. Theme: Fluid-${state.wallpaper}
++sssshhhyNMMNyssssssssssssyNMMMysssssss+ Accent: ${state.accent}`, 'text-[#ff7800]');
+              break;
+            default:
+              print(`bash: ${cmd}: command not found`, 'text-rose-400');
+          }
+        });
+
+        container.addEventListener('click', () => input.focus());
+      }
+
+      // --- 2. Files (Nautilus Two-Pane) ---
+      function mountFiles(container) {
+        let current = 'Home';
+        const sidebarItems = ['Home', 'Documents', 'Downloads', 'Pictures', 'Music', 'Trash'];
+
+        container.innerHTML = `
+          <div class="flex h-full text-sm">
+            <aside class="w-40 sm:w-44 shrink-0 border-r p-2 space-y-1" style="background: var(--win-sidebar); border-color: var(--win-border)">
+              ${sidebarItems.map(item => `
+                <button data-dir="${item}" class="w-full text-left px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-2 transition hover:bg-white/10">
+                  <svg class="w-4 h-4 shrink-0" style="color: var(--accent)" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>
+                  <span class="truncate">${item}</span>
+                </button>
+              `).join('')}
+            </aside>
+            <div class="flex-1 flex flex-col min-w-0">
+              <div class="h-10 px-3 border-b flex items-center gap-2 text-xs font-medium" style="border-color: var(--win-border)">
+                <span class="opacity-55">Home</span>
+                <span id="fs-crumb" class="opacity-90"></span>
+              </div>
+              <div id="fs-grid" class="flex-1 p-4 grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 content-start overflow-auto"></div>
+            </div>
+          </div>
+        `;
+
+        const grid = container.querySelector('#fs-grid');
+        const crumb = container.querySelector('#fs-crumb');
+
+        const render = () => {
+          crumb.textContent = current === 'Home' ? '' : ` / ${current}`;
+          container.querySelectorAll('[data-dir]').forEach(btn => {
+            const active = btn.dataset.dir === current;
+            btn.style.background = active ? 'var(--accent-soft)' : 'transparent';
+          });
+          grid.innerHTML = '';
+          (FS[current] || []).forEach(entry => {
+            const tile = document.createElement('button');
+            tile.className = 'p-3 rounded-xl hover:bg-white/10 transition flex flex-col items-center gap-2 text-center';
+            const icon = entry.type === 'folder'
+              ? `<svg class="w-10 h-10" style="color: var(--accent)" viewBox="0 0 24 24" fill="currentColor"><path d="M10 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2h-8l-2-2z"/></svg>`
+              : `<svg class="w-10 h-10 opacity-75" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>`;
+            tile.innerHTML = `${icon}<span class="text-xs break-all leading-tight">${entry.name}</span>`;
+            tile.addEventListener('click', () => {
+              if (entry.type === 'folder') {
+                current = entry.target;
+                render();
+              } else {
+                showToast(`Opened ${entry.name}`);
+              }
+            });
+            grid.appendChild(tile);
+          });
+        };
+
+        container.querySelectorAll('[data-dir]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            current = btn.dataset.dir;
+            render();
+          });
+        });
+
+        render();
+      }
+
+      // --- 3. Text Editor (Notes) ---
+      function mountEditor(container) {
+        const KEY = 'fluidos_notes_ubuntu';
+        let notes = [];
+        try { notes = JSON.parse(localStorage.getItem(KEY) || '[]'); } catch { notes = []; }
+        if (!notes.length) {
+          notes = [{
+            id: 'welcome',
+            title: 'Welcome to FluidOS',
+            body: 'Welcome to FluidOS 26.04 LTS — Fluid Aubergine.\n\nHighlights:\n- Pinned Ubuntu-style left dock with running indicators\n- GNOME Top Bar with Activities overview and Quick Settings\n- Libadwaita window controls and edge snapping\n- Persistent notes saved directly in localStorage'
+          }];
+        }
+        let activeId = notes[0].id;
+        const save = () => localStorage.setItem(KEY, JSON.stringify(notes));
+
+        container.innerHTML = `
+          <div class="flex h-full text-sm">
+            <aside class="w-40 sm:w-44 border-r flex flex-col shrink-0" style="background: var(--win-sidebar); border-color: var(--win-border)">
+              <div class="p-2 border-b flex items-center justify-between" style="border-color: var(--win-border)">
+                <span class="text-xs font-semibold opacity-70">Notes</span>
+                <button id="ed-new" class="px-2 py-0.5 rounded-md text-xs font-medium text-white" style="background: var(--accent)">New</button>
+              </div>
+              <div id="ed-list" class="flex-1 p-1.5 space-y-1 overflow-auto"></div>
+            </aside>
+            <div class="flex-1 flex flex-col min-w-0">
+              <div class="p-2.5 border-b flex items-center gap-2" style="border-color: var(--win-border)">
+                <input id="ed-title" class="flex-1 bg-transparent outline-none font-semibold text-sm truncate" placeholder="Document title" />
+                <button id="ed-del" class="px-2 py-1 rounded-md text-xs text-rose-400 hover:bg-rose-500/15 transition">Delete</button>
+              </div>
+              <textarea id="ed-body" class="flex-1 bg-transparent p-3.5 outline-none resize-none text-sm leading-relaxed" placeholder="Start typing..."></textarea>
+              <div class="px-3.5 py-1.5 border-t text-[11px] opacity-60 flex justify-between" style="border-color: var(--win-border)">
+                <span id="ed-status">Saved</span>
+                <span id="ed-words">0 words</span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        const listEl = container.querySelector('#ed-list');
+        const titleEl = container.querySelector('#ed-title');
+        const bodyEl = container.querySelector('#ed-body');
+        const wordsEl = container.querySelector('#ed-words');
+
+        const updateCount = () => {
+          const w = bodyEl.value.trim() ? bodyEl.value.trim().split(/\s+/).length : 0;
+          wordsEl.textContent = `${w} word${w === 1 ? '' : 's'}`;
+        };
+
+        const render = () => {
+          listEl.innerHTML = '';
+          notes.forEach(n => {
+            const b = document.createElement('button');
+            b.className = 'w-full text-left px-2.5 py-2 rounded-lg text-xs truncate transition hover:bg-white/10';
+            if (n.id === activeId) b.style.background = 'var(--accent-soft)';
+            b.textContent = n.title || 'Untitled';
+            b.addEventListener('click', () => { activeId = n.id; render(); });
+            listEl.appendChild(b);
+          });
+          const cur = notes.find(n => n.id === activeId);
+          titleEl.value = cur ? cur.title : '';
+          bodyEl.value = cur ? cur.body : '';
+          titleEl.disabled = !cur;
+          bodyEl.disabled = !cur;
+          updateCount();
+        };
+
+        container.querySelector('#ed-new').addEventListener('click', () => {
+          const n = { id: Date.now().toString(), title: 'Untitled Note', body: '' };
+          notes.unshift(n);
+          activeId = n.id;
+          save();
+          render();
+          titleEl.focus();
+          titleEl.select();
+        });
+
+        container.querySelector('#ed-del').addEventListener('click', () => {
+          notes = notes.filter(n => n.id !== activeId);
+          activeId = notes[0]?.id || null;
+          save();
+          render();
+        });
+
+        titleEl.addEventListener('input', () => {
+          const cur = notes.find(n => n.id === activeId);
+          if (!cur) return;
+          cur.title = titleEl.value;
+          save();
+          render();
+        });
+
+        bodyEl.addEventListener('input', () => {
+          const cur = notes.find(n => n.id === activeId);
+          if (!cur) return;
+          cur.body = bodyEl.value;
+          save();
+          updateCount();
+        });
+
+        render();
+      }
+
+      // --- 4. Fluid Canvas ---
+      function mountCanvas(container) {
+        const palette = ['#E95420', '#ff7800', '#c061cb', '#3584e4', '#33d17a', '#f6d32d'];
+        let activeColor = palette[0];
+        let painting = false;
+        const particles = [];
+        let raf = null;
+
+        container.innerHTML = `
+          <div class="relative w-full h-full bg-[#120714] overflow-hidden">
+            <canvas class="w-full h-full block cursor-crosshair"></canvas>
+            <div class="absolute top-3 left-3 flex items-center gap-1.5 p-1.5 rounded-full bg-black/50 border border-white/15 backdrop-blur-md">
+              ${palette.map(c => `<button data-col="${c}" class="w-5 h-5 rounded-full transition hover:scale-110" style="background:${c}"></button>`).join('')}
+            </div>
+            <button id="cv-clear" class="absolute top-3 right-3 px-3 py-1 rounded-full text-xs font-medium bg-black/50 text-white border border-white/15 hover:bg-white/20 transition">Clear</button>
+          </div>
+        `;
+
+        const canvas = container.querySelector('canvas');
+        const ctx = canvas.getContext('2d');
+
+        const resize = () => {
+          const r = canvas.parentElement.getBoundingClientRect();
+          canvas.width = r.width;
+          canvas.height = r.height;
+        };
+        resize();
+        const ro = new ResizeObserver(resize);
+        ro.observe(canvas.parentElement);
+
+        const spawn = (x, y) => {
+          for (let i = 0; i < 4; i++) {
+            const a = Math.random() * Math.PI * 2;
+            const s = Math.random() * 2 + 0.3;
+            particles.push({
+              x, y,
+              vx: Math.cos(a) * s,
+              vy: Math.sin(a) * s,
+              r: Math.random() * 14 + 5,
+              a: 0.85,
+              color: activeColor
+            });
+          }
+        };
+
+        const pos = (cx, cy) => {
+          const r = canvas.getBoundingClientRect();
+          spawn(cx - r.left, cy - r.top);
+        };
+
+        canvas.addEventListener('mousedown', (e) => { painting = true; pos(e.clientX, e.clientY); });
+        window.addEventListener('mouseup', () => { painting = false; });
+        canvas.addEventListener('mousemove', (e) => { if (painting) pos(e.clientX, e.clientY); });
+        canvas.addEventListener('touchmove', (e) => pos(e.touches[0].clientX, e.touches[0].clientY), { passive: true });
+
+        container.querySelectorAll('[data-col]').forEach(btn => {
+          btn.addEventListener('click', () => { activeColor = btn.dataset.col; });
+        });
+        container.querySelector('#cv-clear').addEventListener('click', () => {
+          particles.length = 0;
+          ctx.clearRect(0, 0, canvas.width, canvas.height);
+        });
+
+        const loop = () => {
+          ctx.fillStyle = 'rgba(18, 7, 20, 0.14)';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          for (let i = particles.length - 1; i >= 0; i--) {
+            const p = particles[i];
+            p.x += p.vx; p.y += p.vy; p.r *= 0.96; p.a -= 0.018;
+            if (p.a <= 0 || p.r < 0.8) { particles.splice(i, 1); continue; }
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+            ctx.fillStyle = p.color;
+            ctx.globalAlpha = p.a;
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          raf = requestAnimationFrame(loop);
+        };
+        loop();
+
+        return () => { cancelAnimationFrame(raf); ro.disconnect(); };
+      }
+
+      // --- 5. Settings (Two-Pane Ubuntu Style) ---
+      function mountSettings(container) {
+        let tab = 'appearance';
+        container.innerHTML = `
+          <div class="flex h-full text-sm">
+            <aside class="w-40 sm:w-44 shrink-0 border-r p-2 space-y-1" style="background: var(--win-sidebar); border-color: var(--win-border)">
+              <button data-tab="appearance" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-white/10 transition">Appearance</button>
+              <button data-tab="display" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-white/10 transition">Sound & Display</button>
+              <button data-tab="system" class="w-full text-left px-3 py-2 rounded-lg text-xs font-medium hover:bg-white/10 transition">System Info</button>
+            </aside>
+            <div id="set-pane" class="flex-1 p-5 overflow-auto space-y-5"></div>
+          </div>
+        `;
+        const pane = container.querySelector('#set-pane');
+
+        const render = () => {
+          container.querySelectorAll('[data-tab]').forEach(b => {
+            b.style.background = b.dataset.tab === tab ? 'var(--accent-soft)' : 'transparent';
+          });
+          if (tab === 'appearance') {
+            pane.innerHTML = `
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider opacity-60 mb-2.5">Style</div>
+                <div class="flex gap-3">
+                  <button data-st="dark" class="flex-1 py-2.5 rounded-xl border text-xs font-medium" style="border-color: var(--win-border); background: ${state.theme === 'dark' ? 'var(--accent-soft)' : 'var(--input-bg)'}">Dark</button>
+                  <button data-st="light" class="flex-1 py-2.5 rounded-xl border text-xs font-medium" style="border-color: var(--win-border); background: ${state.theme === 'light' ? 'var(--accent-soft)' : 'var(--input-bg)'}">Light</button>
+                </div>
+              </div>
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider opacity-60 mb-2.5">Wallpaper</div>
+                <div class="grid grid-cols-2 gap-3">
+                  ${WALLPAPERS.map(w => `
+                    <button data-wp="${w.id}" class="p-2 rounded-xl border text-left transition" style="border-color: ${state.wallpaper === w.id ? 'var(--accent)' : 'var(--win-border)'}">
+                      <div class="h-14 rounded-lg mb-2" style="background:${w.css}"></div>
+                      <div class="text-xs font-medium">${w.name}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+              <div>
+                <div class="text-xs font-semibold uppercase tracking-wider opacity-60 mb-2.5">Accent Color</div>
+                <div class="flex flex-wrap gap-3">
+                  ${ACCENTS.map(a => `<button data-ac="${a.hex}" title="${a.name}" class="w-8 h-8 rounded-full transition hover:scale-110 ${state.accent === a.hex ? 'ring-2 ring-white ring-offset-2 ring-offset-transparent' : ''}" style="background:${a.hex}"></button>`).join('')}
+                </div>
+              </div>
+            `;
+            pane.querySelectorAll('[data-st]').forEach(b => b.addEventListener('click', () => { state.theme = b.dataset.st; applyTheme(); render(); }));
+            pane.querySelectorAll('[data-wp]').forEach(b => b.addEventListener('click', () => { state.wallpaper = b.dataset.wp; applyTheme(); render(); }));
+            pane.querySelectorAll('[data-ac]').forEach(b => b.addEventListener('click', () => { state.accent = b.dataset.ac; applyTheme(); render(); }));
+          } else if (tab === 'display') {
+            pane.innerHTML = `
+              <div class="space-y-4">
+                <div class="p-3.5 rounded-xl flex items-center justify-between" style="background: var(--input-bg)">
+                  <div><div class="text-xs font-semibold">Night Light</div><div class="text-[11px] opacity-60">Reduces blue light after sunset</div></div>
+                  <span class="px-2.5 py-1 rounded-full text-[10px] font-medium" style="background: var(--accent-soft); color: var(--accent)">Scheduled</span>
+                </div>
+                <div class="p-3.5 rounded-xl flex items-center justify-between" style="background: var(--input-bg)">
+                  <div><div class="text-xs font-semibold">Output Device</div><div class="text-[11px] opacity-60">FluidAudio Stereo Speakers</div></div>
+                  <span class="text-xs opacity-70">78%</span>
+                </div>
+                <div class="p-3.5 rounded-xl flex items-center justify-between" style="background: var(--input-bg)">
+                  <div><div class="text-xs font-semibold">Resolution</div><div class="text-[11px] opacity-60">${window.innerWidth} × ${window.innerHeight} (Auto)</div></div>
+                  <span class="text-xs opacity-70">100%</span>
+                </div>
+              </div>
+            `;
+          } else {
+            pane.innerHTML = `
+              <div class="space-y-4 text-center">
+                <div class="w-16 h-16 mx-auto rounded-2xl flex items-center justify-center text-white font-bold text-xl shadow-lg" style="background: var(--accent)">FO</div>
+                <div>
+                  <h2 class="text-lg font-semibold">FluidOS 26.04 LTS</h2>
+                  <p class="text-xs opacity-65">Codename Fluid Aubergine</p>
+                </div>
+                <div class="rounded-xl p-4 text-xs text-left space-y-2.5" style="background: var(--input-bg)">
+                  <div class="flex justify-between"><span class="opacity-60">OS Type</span><span class="font-medium">64-bit WebOS</span></div>
+                  <div class="flex justify-between"><span class="opacity-60">GNOME Version</span><span class="font-medium">47 (Libadwaita)</span></div>
+                  <div class="flex justify-between"><span class="opacity-60">Windowing System</span><span class="font-medium">Fluid Wayland</span></div>
+                  <div class="flex justify-between"><span class="opacity-60">Memory</span><span class="font-medium">16.0 GiB</span></div>
+                  <div class="flex justify-between"><span class="opacity-60">Kernel</span><span class="font-medium">6.12.0-fluid-generic</span></div>
+                </div>
+              </div>
+            `;
+          }
+        };
+
+        container.querySelectorAll('[data-tab]').forEach(b => b.addEventListener('click', () => { tab = b.dataset.tab; render(); }));
+        render();
+      }
+
+      // --- 6. Calculator ---
+      function mountCalculator(container) {
+        let expr = '0';
+        let reset = false;
+        container.innerHTML = `
+          <div class="h-full p-3.5 flex flex-col gap-3">
+            <div class="rounded-xl p-4 text-right flex flex-col justify-end min-h-[78px]" style="background: var(--input-bg)">
+              <div id="c-sub" class="text-[11px] opacity-55 h-4 truncate"></div>
+              <div id="c-disp" class="text-3xl font-light tabular-nums truncate">0</div>
+            </div>
+            <div class="grid grid-cols-4 gap-2 flex-1">
+              ${['C','⌫','%','÷','7','8','9','×','4','5','6','−','1','2','3','+','0','.','='].map(k => {
+                const isEq = k === '=';
+                const span = k === '0' ? 'col-span-2' : '';
+                const bg = isEq ? 'text-white' : 'hover:bg-white/15';
+                const style = isEq ? 'background: var(--accent)' : 'background: var(--input-bg)';
+                return `<button data-k="${k}" class="${span} ${bg} rounded-xl text-base font-medium transition active:scale-95" style="${style}">${k}</button>`;
+              }).join('')}
+            </div>
+          </div>
+        `;
+        const disp = container.querySelector('#c-disp');
+        const sub = container.querySelector('#c-sub');
+
+        const evalExpr = (s) => {
+          try {
+            const clean = s.replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-');
+            if (!/^[0-9+\-*/.%()\s]+$/.test(clean)) return 'Error';
+            const val = Function(`"use strict"; return (${clean})`)();
+            return Number.isFinite(val) ? String(parseFloat(val.toPrecision(10))) : 'Error';
+          } catch { return 'Error'; }
+        };
+
+        container.querySelectorAll('[data-k]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const k = btn.dataset.k;
+            if (k === 'C') { expr = '0'; sub.textContent = ''; }
+            else if (k === '⌫') { expr = expr.length > 1 ? expr.slice(0, -1) : '0'; }
+            else if (k === '=') { sub.textContent = `${expr} =`; expr = evalExpr(expr); reset = true; }
+            else {
+              if (reset && /[0-9.]/.test(k)) { expr = k === '.' ? '0.' : k; reset = false; }
+              else { reset = false; expr = expr === '0' && /[0-9]/.test(k) ? k : expr + k; }
+            }
+            disp.textContent = expr;
+          });
+        });
+      }
+
+      // --- Boot & Launch Defaults ---
+      applyTheme();
+      renderDock();
+      openApp('terminal', { x: 96, y: 74 });
+    })();
+  </script>
+</body>
+</html>
